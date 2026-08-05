@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>所見文例お助け君</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-emerald-600 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2 rounded-lg">
+                    <i class="fa-solid fa-book-bookmark text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight">所見文例お助け君</h1>
+                    <p class="text-xs text-emerald-100 hidden sm:block">生活面・教科・領域から144字程度の所見を自動生成</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="reset-btn" class="text-xs sm:text-sm bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg transition duration-200 flex items-center gap-1">
+                    <i class="fa-solid fa-rotate-left"></i> リセット
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Input Panel (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+
+            <!-- Student Profile Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-user-graduate text-emerald-600"></i> 児童基本情報
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">児童名（苗字・名前）</label>
+                        <input type="text" id="student-name" placeholder="例：山田 太郎" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">文中の呼び方</label>
+                        <input type="text" id="student-short-name" placeholder="例：太郎さん / ○○さん" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">敬称・語尾</label>
+                        <select id="student-honorific" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="san">〜さん（標準）</option>
+                            <option value="kun">〜くん</option>
+                            <option value="none">名前なし（主語省略）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">対象学年</label>
+                        <div class="flex gap-1" id="grade-buttons">
+                            <button type="button" class="grade-btn flex-1 bg-emerald-600 text-white text-xs py-2 rounded-lg border border-emerald-600 font-medium transition" data-grade="低学年">低学年</button>
+                            <button type="button" class="grade-btn flex-1 bg-slate-100 text-slate-700 text-xs py-2 rounded-lg border border-slate-200 font-medium transition hover:bg-slate-200" data-grade="中学年">中学年</button>
+                            <button type="button" class="grade-btn flex-1 bg-slate-100 text-slate-700 text-xs py-2 rounded-lg border border-slate-200 font-medium transition hover:bg-slate-200" data-grade="高学年">高学年</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. 生活面 Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">1</span>
+                        生活面
+                    </h2>
+                    <span class="text-xs text-slate-400">日常の態度・行動習慣</span>
+                </div>
+
+                <!-- Aspect Buttons -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-500 mb-1.5">観点・テーマ選択</label>
+                    <div class="flex flex-wrap gap-1.5" id="life-tags">
+                        <button class="life-tag bg-slate-100 hover:bg-emerald-50 border border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 px-2.5 py-1 text-xs rounded-full transition" data-text="毎朝気持ちの良い挨拶や丁寧な返事ができ、周囲を和ませる心地よい接し方ができています。">挨拶・礼儀</button>
+                        <button class="life-tag bg-slate-100 hover:bg-emerald-50 border border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 px-2.5 py-1 text-xs rounded-full transition" data-text="友達の気持ちに寄り添い、困っている人に自分から温かい声をかけて優しく手助けしています。">思いやり・協調性</button>
+                        <button class="life-tag bg-slate-100 hover:bg-emerald-50 border border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 px-2.5 py-1 text-xs rounded-full transition" data-text="係活動や清掃活動で自分の役割に責任を持ち、最後まで見通しを持ってやり遂げる姿勢が立派です。">責任感・係活動</button>
+                        <button class="life-tag bg-slate-100 hover:bg-emerald-50 border border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 px-2.5 py-1 text-xs rounded-full transition" data-text="身の回りの整理整頓を常に心がけ、学習用具や提出物の準備を計画的かつ自主的に整えられています。">整理整頓・準備</button>
+                        <button class="life-tag bg-slate-100 hover:bg-emerald-50 border border-slate-200 text-slate-700 hover:text-emerald-700 hover:border-emerald-300 px-2.5 py-1 text-xs rounded-full transition" data-text="失敗を恐れず新しい係や学習課題に前向きに挑戦し、粘り強く努力を重ねる姿が光っています。">挑戦・自主性</button>
+                    </div>
+                </div>
+
+                <!-- Keyword Generator Input for Life -->
+                <div class="mb-3 bg-emerald-50/60 border border-emerald-100 p-2.5 rounded-lg">
+                    <label class="block text-xs font-semibold text-emerald-800 mb-1 flex items-center justify-between">
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i> キーワードから文章生成</span>
+                        <span class="text-[10px] text-emerald-600 font-normal">※結合用コンパクト生成（35〜45字）</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="keyword-life" placeholder="例：挨拶, 笑顔, 係活動, 責任感" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                        <button id="gen-life-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-bolt"></i> 文言作成
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="input-life" rows="3" placeholder="生活面での具体的な記述（上のタグをクリックするか、キーワード入力で自動生成できます）" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <!-- 2. 教科 Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center">2</span>
+                        教科
+                    </h2>
+                    <span class="text-xs text-slate-400">主要5教科（国語・社会・算数・理科・生活）</span>
+                </div>
+
+                <!-- Subject selector buttons -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-500 mb-1.5">対象科目を選択</label>
+                    <div class="flex flex-wrap gap-1.5" id="subject-buttons">
+                        <button class="subj-btn bg-slate-100 hover:bg-blue-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-subject="国語">国語</button>
+                        <button class="subj-btn bg-slate-100 hover:bg-blue-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-subject="社会">社会</button>
+                        <button class="subj-btn bg-slate-100 hover:bg-blue-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-subject="算数">算数</button>
+                        <button class="subj-btn bg-slate-100 hover:bg-blue-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-subject="理科">理科</button>
+                        <button class="subj-btn bg-slate-100 hover:bg-blue-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-subject="生活">生活</button>
+                    </div>
+                </div>
+
+                <!-- Keyword Generator Input for Subject -->
+                <div class="mb-3 bg-blue-50/60 border border-blue-100 p-2.5 rounded-lg">
+                    <label class="block text-xs font-semibold text-blue-800 mb-1 flex items-center justify-between">
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles text-blue-600"></i> キーワードから文章生成</span>
+                        <span class="text-[10px] text-blue-600 font-normal">※結合用コンパクト生成（35〜45字）</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="keyword-subject" placeholder="例：文章題, 図を描く, 粘り強い, 発表" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <button id="gen-subject-btn" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-bolt"></i> 文言作成
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Template options according to subject -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-500 mb-1.5">文例・キーワード候補</label>
+                    <div id="subject-templates" class="flex flex-col gap-1.5 min-h-[32px] p-2 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-500">
+                        科目ボタンを押すと定型文例が表示されます
+                    </div>
+                </div>
+
+                <textarea id="input-subject" rows="3" placeholder="教科に関する記述（例：算数科では、文章題において図を描いて考えを整理しながら根気強く解き進めることができました。）" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+
+            <!-- 3. 領域 Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-bold flex items-center justify-center">3</span>
+                        領域
+                    </h2>
+                    <span class="text-xs text-slate-400">音楽〜外国語・特別活動など</span>
+                </div>
+
+                <!-- Domain selector buttons -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-500 mb-1.5">対象領域を選択</label>
+                    <div class="flex flex-wrap gap-1.5" id="domain-buttons">
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="音楽">音楽</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="図画工作">図画工作</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="体育">体育</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="家庭">家庭</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="英語">英語</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="学級活動">学級活動</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="児童会・委員会">児童会・委員会</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="クラブ活動">クラブ活動</button>
+                        <button class="domain-btn bg-slate-100 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-medium transition" data-domain="学校行事">学校行事</button>
+                    </div>
+                </div>
+
+                <!-- Keyword Generator Input for Domain -->
+                <div class="mb-3 bg-amber-50/60 border border-amber-100 p-2.5 rounded-lg">
+                    <label class="block text-xs font-semibold text-amber-800 mb-1 flex items-center justify-between">
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i> キーワードから文章生成</span>
+                        <span class="text-[10px] text-amber-600 font-normal">※結合用コンパクト生成（35〜45字）</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="keyword-domain" placeholder="例：合奏, 鍵盤ハーモニカ, 合わせる, 意欲的" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white">
+                        <button id="gen-domain-btn" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-bolt"></i> 文言作成
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Template options according to domain -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-500 mb-1.5">文例・キーワード候補</label>
+                    <div id="domain-templates" class="flex flex-col gap-1.5 min-h-[32px] p-2 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-500">
+                        領域ボタンを押すと定型文例が表示されます
+                    </div>
+                </div>
+
+                <textarea id="input-domain" rows="3" placeholder="領域に関する記述（例：音楽科では、鍵盤ハーモニカ演奏で旋律を綺麗に響かせることができました。）" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+            </div>
+
+        </section>
+
+        <!-- Right Summary Output Panel (5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 p-5 sticky top-20 flex flex-col gap-4">
+                <div class="flex items-center justify-between border-b pb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i>
+                        <h2 class="text-base font-bold text-slate-800">統合・文字数調整（144字）</h2>
+                    </div>
+                    <span class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full border border-emerald-200">目標: 144文字前後</span>
+                </div>
+
+                <!-- Auto Compose Controls -->
+                <div class="flex flex-col gap-2">
+                    <button id="generate-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg shadow-sm transition duration-200 flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-arrows-rotate"></i> ３項目を結合して144字程度に調整
+                    </button>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="shorten-btn" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-2 rounded-lg border border-slate-200 transition flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-compress"></i> 少し短く縮小
+                        </button>
+                        <button id="expand-btn" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-2 rounded-lg border border-slate-200 transition flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-expand"></i> 少し詳しく補完
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Character Count Indicator -->
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col gap-1.5">
+                    <div class="flex justify-between items-center text-xs font-semibold">
+                        <span class="text-slate-600">現在の文字数</span>
+                        <span id="char-count" class="text-emerald-700 text-base font-bold">0 <span class="text-xs text-slate-400 font-normal">/ 144字</span></span>
+                    </div>
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                        <div id="char-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                        <span>少ない (&lt;120字)</span>
+                        <span class="font-bold text-emerald-600">理想 (130〜150字)</span>
+                        <span>多い (&gt;155字)</span>
+                    </div>
+                </div>
+
+                <!-- Final Combined Output Textarea -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">完成所見文（編集可能）</label>
+                    <textarea id="final-output" rows="8" placeholder="「３項目を結合」ボタンを押すと、ここに144字程度の所見が生成されます。必要に応じて直接修正も可能です。" class="w-full border border-slate-300 rounded-lg p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500 custom-scrollbar"></textarea>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-2">
+                    <button id="copy-btn" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 px-3 rounded-lg text-sm transition duration-200 flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-copy"></i> コピーする
+                    </button>
+                </div>
+
+                <!-- Notification Alert -->
+                <div id="toast" class="hidden bg-emerald-800 text-white text-xs py-2 px-3 rounded-lg text-center transition duration-300">
+                    クリップボードにコピーしました！
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        // Subject Databases & Templates ("〇〇科では、" format)
+        const subjectTemplates = {
+            "国語": [
+                "国語科では、物語や説明文の読解において、登場人物の心情の変化や文章の構造を根拠に基づいて正確に読み取り、自分の言葉で深く考察することができました。",
+                "国語科では、自分の考えとその理由を明確にし、読み手に分かりやすく伝わるよう、段落相互の関係を工夫しながら論理的で説得力のある文章を書く力を高めました。",
+                "国語科では、相手の意見を尊重しながら聴き取り、自分の考えと比較して対話を深めるなど、学級での話し合い活動を意欲的かつスムーズにリードしました。",
+                "国語科では、言葉の由来や漢字の成り立ちに強い関心を持ち、辞書等を自主的に活用しながら、豊かな語彙を用いて自分の考えを表現しようと努力しました。"
+            ],
+            "社会": [
+                "社会科では、地図帳や各種統計資料から必要な情報を的確に読み取り、地域の社会や産業の仕組み、人々の工夫や努力について多角的に追究しました。",
+                "社会科では、地域の歴史や伝統的な文化について関心を持ち、図書資料や現地調査を通して課題を深く調べ、分かりやすくまとめる力が身につきました。",
+                "社会科では、現代社会が抱える諸課題について自分なりの問題意識を持ち、持続可能な未来や地域社会の発展に向けた解決策を主体的かつ深く考察しました。"
+            ],
+            "算数": [
+                "算数科では、複雑な文章題や図形問題において、図や数直線、式を用いて解決の過程を筋道立てて考え、粘り強く正解を導き出すことができました。",
+                "算数科では、計算の法則や図形の性質を深く理解し、一つの解き方にこだわらず別解がないか多様な角度からアプローチする柔軟な思考力が光りました。",
+                "算数科では、自分が発見した規則性や解き方の工夫を、根拠を明らかにしながら友達に伝わるよう筋道立てて分かりやすく説明することができました。"
+            ],
+            "理科": [
+                "理科では、観察や実験の手順と安全への配慮をしっかりと理解し、見通しを持って計画的に検証を進め、科学的な探究力を高めました。",
+                "理科では、実験前の予想と結果を比較・分析し、変化の要因や自然界の規則性を根拠を持って見出すなど、論理的に考察を深める姿勢が見られました。",
+                "理科では、身近な動植物や自然現象に高い問題意識を持ち、自ら観察記録を継続的かつ丁寧にまとめ、規則性や命の営みに深く感銘を受けていました。"
+            ],
+            "生活": [
+                "生活科では、身近な動植物に愛着を持って関わり、観察を通して生長の変化や命の尊さに気付きながら、最後まで責任を持ってお世話を続けました。",
+                "生活科では、通学路や地域探検を通して地域で働く人々や公共施設に関心を持ち、進んで挨拶やインタビューを行い親しみ深くかかわることができました。",
+                "生活科では、これまでの自分の成長やできるようになっことを誇らしく振り返り、今後の目標に向けて自信を持って意欲的に挑戦する姿が見られました。"
+            ]
+        };
+
+        const domainTemplates = {
+            "音楽": [
+                "音楽科では、楽曲の背景や曲想の変化を捉え、旋律の美しさや強弱のニュアンスを意識した豊かな歌声・演奏で音楽表現を心から楽しむことができました。",
+                "音楽科では、リコーダーや鍵盤ハーモニカにおいて、正しい指使いと息のコントロールを意識し、美しく響きのある音色で演奏する技術を高めました。",
+                "音楽科では、友達の奏でる音や全体の響きにしっかりと耳を傾け、テンポや旋律の調和を意識しながら一体感のある心地よい合奏を作り上げました。"
+            ],
+            "図画工作": [
+                "図画工作科では、豊かな発想力と感性を発揮し、色遣いや構図、光と影の表現に自分なりの工夫を凝らしてオリジナリティあふれる絵画作品を完成させました。",
+                "図画工作科では、粘土や木材など様々な素材の感触や性質、道具の特性を深く理解し、立体構造を工夫しながら最後まで意欲的に作品を作り上げました。",
+                "図画工作科では、友達の作品の良さや表し方の工夫を積極的に発見し、互いの豊かな表現を認め合いながら作品鑑賞の深まりを楽しむことができました。"
+            ],
+            "体育": [
+                "体育科では、自分の体力や技の到達度に応じた明確な目標を設定し、繰り返し粘り強く練習に励むことで、各種目の技能を飛躍的に向上させました。",
+                "体育科では、ゴール型・ネット型のボール運動等において、チームの仲間に進んで声を掛け合い、作戦を工夫しながら協調して運動を楽しみました。",
+                "体育科では、種目のルールやマナーをよく理解して遵守し、周囲の安全に気を配りながら用具の準備や片付けを進んで行う姿勢が大変立派でした。"
+            ],
+            "家庭": [
+                "家庭科では、調理実習や裁縫の基礎技能を的確に身につけ、安全や衛生に十分配慮しながら計画的かつ手際よく作業を進めることができました。",
+                "家庭科では、自分や家族の日常生活を見つめ直し、快適で持続可能な暮らし作りに向けて、家庭での仕事や改善策を主体的に実践しました。"
+            ],
+            "英語": [
+                "英語科では、間違えることを恐れず、表情やジェスチャーを豊かに交えながら、ALTや友達と英語で積極的にコミュニケーションを図りました。",
+                "英語科では、相手の質問や簡単なストーリーを集中して聴き取り、自分の伝えたい考えや表現を相手に合わせて工夫しながら発答することができました。"
+            ],
+            "学級活動": [
+                "学級活動では、話合いの場において互いの意見の違いを尊重しながら、クラスの課題解決やより良い級友関係の構築に向けて前向きな提案を行いました。",
+                "学級活動では、みんなが気持ちよく過ごせる学級づくりのために、係活動や日々の仕事を自主的・計画的に責任を持って進め、クラスに大きく貢献しました。"
+            ],
+            "児童会・委員会": [
+                "委員会活動では、学校生活をより良くするためのアイディアを主体的に出し合い、リーダーシップを発揮して全校児童の手本となる責任ある活動を展開しました。"
+            ],
+            "クラブ活動": [
+                "クラブ活動では、学年の枠を超えた友達と互いに協力し合い、共通の興味関心を持つ活動に没頭して、専門的な技能や知識を楽しみながら深めました。"
+            ],
+            "学校行事": [
+                "学校行事では、行事に向けた練習期間から見通しを持って意欲的に取り組み、自分の役割に誇りと責任を持って本番で持てる力を存分に発揮しました。",
+                "学校行事では、仲間と一丸となって助け合い、目標達成に向けて粘り強く努力したことで、大きな達成感と人間的な成長を実感することができました。"
+            ]
+        };
+
+        // Active Selection State
+        let activeGrade = '低学年';
+        let activeSubject = '';
+        let activeDomain = '';
+
+        // DOM Element Cache
+        const nameInput = document.getElementById('student-name');
+        const shortNameInput = document.getElementById('student-short-name');
+        const honorificSelect = document.getElementById('student-honorific');
+
+        const inputLife = document.getElementById('input-life');
+        const inputSubject = document.getElementById('input-subject');
+        const inputDomain = document.getElementById('input-domain');
+
+        const subjectTemplatesContainer = document.getElementById('subject-templates');
+        const domainTemplatesContainer = document.getElementById('domain-templates');
+
+        const finalOutput = document.getElementById('final-output');
+        const charCountEl = document.getElementById('char-count');
+        const charBar = document.getElementById('char-bar');
+        const toast = document.getElementById('toast');
+
+        // Utility function to attach "科" appropriately
+        function getSubjectWithKa(subjectName) {
+            if (!subjectName) return '';
+            if (subjectName.endsWith("科")) return subjectName;
+            const subjectsWithKa = ["国語", "算数", "理科", "社会", "生活", "音楽", "体育", "図画工作", "図工", "家庭", "英語", "外国語"];
+            if (subjectsWithKa.includes(subjectName)) {
+                return subjectName === "図工" ? "図画工作科" : subjectName + "科";
+            }
+            return subjectName;
+        }
+
+        // Helper to get student name prefix
+        function getStudentPrefix() {
+            const shortName = shortNameInput.value.trim();
+            const fullName = nameInput.value.trim();
+            const honorific = honorificSelect.value;
+
+            if (honorific === 'none') return '';
+
+            let nameToUse = shortName || fullName;
+            if (!nameToUse) return '';
+
+            if (honorific === 'san') {
+                return nameToUse.endsWith('さん') ? nameToUse + 'は、' : nameToUse + 'さんは、';
+            } else if (honorific === 'kun') {
+                return nameToUse.endsWith('くん') || nameToUse.endsWith('君') ? nameToUse + 'は、' : nameToUse + 'くんは、';
+            }
+            return nameToUse + 'は、';
+        }
+
+        // キーワードや文章から教科・領域名を推定・判定する関数
+        function detectSubjectOrDomain(text, currentSelection, defaultType) {
+            if (!text) return '';
+            
+            // 既に「〇〇科では、」が含まれているかチェック
+            const match = text.match(/([一-龠ぁ-んァ-ヶ]+科)では、/);
+            if (match) {
+                return match[1];
+            }
+
+            // 選択済みのボタンがあればそれを優先
+            if (currentSelection) {
+                return getSubjectWithKa(currentSelection);
+            }
+
+            // テキストの内容・キーワードから推定
+            const dictionary = {
+                '国語科': ['国語', '読解', '文章', '漢字', '物語', '説明文', '話し合い', '発表', '作文', '音読', '語彙', '朗読'],
+                '算数科': ['算数', '計算', '文章題', '図形', '数直線', '式', 'かけ算', 'わり算', 'たし算', 'ひき算', 'グラフ', '角度', '面積', '分数', '小数', '図を描く'],
+                '理科': ['理科', '実験', '観察', '予想', '考察', '昆虫', '植物', 'てこ', '電気', '磁石', '流れる水', '水溶液'],
+                '社会科': ['社会', '地図', '歴史', '地域', '産業', '見学', '資料', '工場', '農家', '憲法', '伝統'],
+                '生活科': ['生活', '探検', '町探検', 'あさがお', '野菜', '昔遊び', '成長', '動植物', 'お世話'],
+                '音楽科': ['音楽', '歌', '合奏', '鍵盤', 'ハーモニカ', 'リコーダー', '演奏', '旋律', 'リズム', '曲想', '歌唱'],
+                '図画工作科': ['図工', '図画工作', '絵', '粘土', '工作', '描く', '作品', '鑑賞', '色使い', '版画', '彫刻'],
+                '体育科': ['体育', '運動', 'マラソン', '水泳', '陸上', '跳び箱', '鉄棒', 'ボール', 'サッカー', 'バスケ', 'マット', '縄跳び'],
+                '家庭科': ['家庭', '調理', '裁縫', 'エプロン', 'ミシン', '栄養', '掃除', '洗濯'],
+                '英語科': ['英語', '外国語', 'ALT', '英会話', 'ジェスチャー', '単語', 'リスニング']
+            };
+
+            for (const [subjectName, keywords] of Object.entries(dictionary)) {
+                if (keywords.some(kw => text.includes(kw))) {
+                    return subjectName;
+                }
+            }
+
+            return defaultType === 'subject' ? '教科' : '領域';
+        }
+
+        // Append text helper
+        function appendOrReplaceText(textarea, text) {
+            if (!textarea.value.trim()) {
+                textarea.value = text;
+            } else {
+                textarea.value += '\n' + text;
+            }
+        }
+
+        // Render Subject Templates
+        function renderSubjectTemplates(subject) {
+            subjectTemplatesContainer.innerHTML = '';
+            const templates = subjectTemplates[subject] || [];
+            if (templates.length === 0) {
+                subjectTemplatesContainer.innerHTML = '<span class="text-slate-400">文例データがありません</span>';
+                return;
+            }
+            templates.forEach(tpl => {
+                const btn = document.createElement('button');
+                btn.className = "text-left text-xs bg-white hover:bg-blue-50 border border-slate-200 text-slate-700 p-2 rounded-lg transition shadow-sm hover:border-blue-300";
+                btn.textContent = tpl;
+                btn.addEventListener('click', () => {
+                    appendOrReplaceText(inputSubject, tpl);
+                });
+                subjectTemplatesContainer.appendChild(btn);
+            });
+        }
+
+        // Render Domain Templates
+        function renderDomainTemplates(domain) {
+            domainTemplatesContainer.innerHTML = '';
+            const templates = domainTemplates[domain] || [];
+            if (templates.length === 0) {
+                domainTemplatesContainer.innerHTML = '<span class="text-slate-400">文例データがありません</span>';
+                return;
+            }
+            templates.forEach(tpl => {
+                const btn = document.createElement('button');
+                btn.className = "text-left text-xs bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 p-2 rounded-lg transition shadow-sm hover:border-amber-300";
+                btn.textContent = tpl;
+                btn.addEventListener('click', () => {
+                    appendOrReplaceText(inputDomain, tpl);
+                });
+                domainTemplatesContainer.appendChild(btn);
+            });
+        }
+
+        // Generate text from keywords using Gemini API or Fallback
+        async function generateTextFromKeywords(type, keyword, targetTextarea, btnId, prefix = '') {
+            if (!keyword || !keyword.trim()) return;
+
+            const btn = document.getElementById(btnId);
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 作成中...`;
+            btn.disabled = true;
+
+            const prompt = `小学校【${activeGrade}】の通知表の所見文例を作成してください。
+入力されたキーワード：「${keyword}」
+【必須要件】
+1. キーワードを単に「${keyword}では〜」と文頭に置くのではなく、そのキーワードから児童の具体的な学習状況、工夫、努力、成長プロセスを想像して文章をしっかりと膨らませてください。
+2. 対象学年：${activeGrade}（${activeGrade}に相応しい発達段階、言葉遣い、観点を用いてください）。
+3. 対象科目・領域が特定されている場合（${prefix ? prefix : 'なし'}）、文章の冒頭は「${prefix}」から始めて作成してください。
+4. 文字数は35文字〜45文字程度のコンパクトな文章にしてください。
+5. 文末は「〜できました。」「〜努力しました。」「〜姿が見られました。」等の通知表にふさわしい丁寧で肯定的な文体にしてください。
+6. 解説やタイトル、引用符は一切含めず、本文のみを出力してください。`;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        systemInstruction: {
+                            parts: [{ text: `あなたは小学校の通知表作成に精通したベテラン教員です。${activeGrade}の児童の発達段階に合わせた、具体的で肯定的な成長が伝わる35〜45文字程度の所見文を作成します。` }]
+                        }
+                    })
+                });
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    let resText = text.trim().replace(/^「|」$/g, '');
+                    if (prefix && !resText.startsWith(prefix)) {
+                        resText = prefix + resText;
+                    }
+                    appendOrReplaceText(targetTextarea, resText);
+                } else {
+                    fallbackKeywordText(keyword, targetTextarea, prefix);
+                }
+            } catch (e) {
+                fallbackKeywordText(keyword, targetTextarea, prefix);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function fallbackKeywordText(keyword, targetTextarea, prefix) {
+            let generated = `${keyword}について意欲的に工夫を重ね、粘り強く取り組み深めることができました。`;
+            if (prefix) generated = prefix + generated;
+            appendOrReplaceText(targetTextarea, generated);
+        }
+
+        // Generate combined 144-character text using AI with local fallback
+        async function generateFinalText() {
+            let life = inputLife.value.trim();
+            let subject = inputSubject.value.trim();
+            let domain = inputDomain.value.trim();
+
+            if (!life && !subject && !domain) {
+                finalOutput.value = "各項目に入力を行うか、文例ボタンを選択してください。";
+                updateCharCount();
+                return;
+            }
+
+            const detectedSubject = detectSubjectOrDomain(subject, activeSubject, 'subject');
+            const detectedDomain = detectSubjectOrDomain(domain, activeDomain, 'domain');
+
+            const namePrefix = getStudentPrefix();
+            const btn = document.getElementById('generate-btn');
+            const originalBtnHtml = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 教科・領域を判別して144字に統合中...`;
+            btn.disabled = true;
+
+            const prompt = `小学校【${activeGrade}】の通知表の総合所見として、以下の入力内容（生活面・教科・領域）を元に、要点を落とさず文字数を削ぎ落として【文字数：130文字〜145文字】の範囲（目標144文字）に厳密にまとめて推敲・完成させてください。
+
+【対象学年】${activeGrade}（${activeGrade}の発達段階・視点に適した表現に整えてください）
+【児童の文頭表記】${namePrefix ? namePrefix : '（名前省略、主語なし）'}
+【生活面の記述】${life || '（記述なし）'}
+【教科の記述（想定教科：${detectedSubject}）】${subject || '（記述なし）'}
+【領域の記述（想定領域：${detectedDomain}）】${domain || '（記述なし）'}
+
+【必須要件：教科・領域の冒頭表現】
+・教科の内容が含まれる場合、文章内でその該当部分の冒頭に「${detectedSubject}では、」（例：国語科では、算数科では、等）を自然に組み込んで構成してください。
+・領域の内容が含まれる場合も同様に「${detectedDomain}では、」（例：音楽科では、体育科では、等）を自然に入れて作成してください。
+
+【作成条件・執筆ルール】
+1. 指定された3項目の内容・要点を全て盛り込みつつ、冗長な言い回しや修飾語を削り、コンパクトかつ自然な1つの文章に再構成してください。
+2. 全体の文字数は【130文字〜145文字（理想は144文字前後）】を絶対に超えないように文字数を強力に圧縮・調整してください。
+3. 教員がそのまま通知表に転記できる、温かみとまとまりのある文体に仕上げてください。
+4. 余計な解説、タイトル、かぎかっこ「」などは一切出力せず、本文のみを出力してください。`;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        systemInstruction: {
+                            parts: [{ text: `あなたは小学校の通知表作成に精通したベテラン指導主事です。${activeGrade}の児童にふさわしい指導の観点・言葉遣いで、与えられた3要素の要点を残し、教科・領域の記述の先頭に「〇〇科では、」を入れたうえで、絶対に144文字前後に収まるように無駄のない簡潔な所見文へと要約・推敲します。` }]
+                        }
+                    })
+                });
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    finalOutput.value = text.trim().replace(/^「|」$/g, '');
+                } else {
+                    fallbackCombine(life, subject, domain, namePrefix, detectedSubject, detectedDomain);
+                }
+            } catch (error) {
+                fallbackCombine(life, subject, domain, namePrefix, detectedSubject, detectedDomain);
+            } finally {
+                btn.innerHTML = originalBtnHtml;
+                btn.disabled = false;
+                updateCharCount();
+            }
+        }
+
+        // Local Rule-based Fallback Combination
+        function fallbackCombine(life, subject, domain, namePrefix, detectedSubject, detectedDomain) {
+            if (subject) {
+                if (!subject.includes('では、') && detectedSubject) {
+                    subject = `${detectedSubject}では、` + subject.replace(/^【?.*?】?/, '');
+                }
+            }
+            if (domain) {
+                if (!domain.includes('では、') && detectedDomain && detectedDomain !== '領域面') {
+                    domain = `${detectedDomain}では、` + domain.replace(/^【?.*?】?/, '');
+                }
+            }
+
+            if (life && !life.endsWith('。')) life += '。';
+            if (subject && !subject.endsWith('。')) subject += '。';
+            if (domain && !domain.endsWith('。')) domain += '。';
+
+            let combined = "";
+
+            if (life) {
+                combined += namePrefix + life;
+            }
+            
+            if (subject) {
+                if (life) {
+                    combined += "また、" + subject;
+                } else {
+                    combined += namePrefix + subject;
+                }
+            }
+
+            if (domain) {
+                if (life || subject) {
+                    combined += "さらに、" + domain;
+                } else {
+                    combined += namePrefix + domain;
+                }
+            }
+
+            finalOutput.value = optimizeToTargetCharCount(combined, 144);
+        }
+
+        // Optimizer to fit text into ~144 chars
+        function optimizeToTargetCharCount(text, target) {
+            let res = text.replace(/\s+/g, '');
+
+            if (res.length > 150) {
+                res = res.replace(/さらに、/g, '');
+                res = res.replace(/また、/g, '');
+                res = res.replace(/という姿が見られました。/g, 'ました。');
+                res = res.replace(/取り組むことができました。/g, '取り組みました。');
+                res = res.replace(/深めることができました。/g, '深めました。');
+            }
+
+            if (res.length > 155) {
+                res = res.replace(/意欲的に/g, '');
+                res = res.replace(/積極的に/g, '');
+                res = res.replace(/しっかりと/g, '');
+            }
+
+            return res;
+        }
+
+        // Shorten text using AI or rules
+        async function shortenText() {
+            let val = finalOutput.value.trim();
+            if (!val) return;
+
+            const btn = document.getElementById('shorten-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 圧縮中...`;
+            btn.disabled = true;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `以下の所見文章の意味や重要要素を変えずに、冗長な表現を削って【130文字〜140文字程度】に要約・圧縮してください。余計な解説や引用符「」は付けず本文のみ出力してください。\n\n${val}` }] }]
+                    })
+                });
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    finalOutput.value = text.trim().replace(/^「|」$/g, '');
+                } else {
+                    localShorten(val);
+                }
+            } catch (e) {
+                localShorten(val);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                updateCharCount();
+            }
+        }
+
+        function localShorten(val) {
+            val = val.replace(/意欲的に/g, '')
+                     .replace(/積極的に/g, '')
+                     .replace(/しっかりと/g, '')
+                     .replace(/取り組むことができました。/g, '取り組みました。')
+                     .replace(/深めることができました。/g, '深めました。')
+                     .replace(/見られました。/g, 'ました。')
+                     .replace(/また、/g, '')
+                     .replace(/さらに、/g, '');
+
+            finalOutput.value = val;
+        }
+
+        // Expand text
+        function expandText() {
+            let val = finalOutput.value;
+            if (!val) return;
+
+            if (!val.includes('自ら考える姿勢が素晴らしいです。')) {
+                val += '今後も自ら考える姿勢に期待しています。';
+            }
+
+            finalOutput.value = val;
+            updateCharCount();
+        }
+
+        // Character Counter & Visual Gauge
+        function updateCharCount() {
+            const count = finalOutput.value.length;
+            charCountEl.innerHTML = `${count} <span class="text-xs text-slate-400 font-normal">/ 144字</span>`;
+
+            const pct = Math.min(Math.round((count / 144) * 100), 100);
+            charBar.style.width = `${pct}%`;
+
+            if (count >= 130 && count <= 150) {
+                charBar.className = "bg-emerald-500 h-full transition-all duration-300";
+                charCountEl.className = "text-emerald-700 text-base font-bold";
+            } else if (count > 150 && count <= 160) {
+                charBar.className = "bg-amber-500 h-full transition-all duration-300";
+                charCountEl.className = "text-amber-600 text-base font-bold";
+            } else if (count > 160) {
+                charBar.className = "bg-red-500 h-full transition-all duration-300";
+                charCountEl.className = "text-red-600 text-base font-bold";
+            } else {
+                charBar.className = "bg-blue-400 h-full transition-all duration-300";
+                charCountEl.className = "text-blue-600 text-base font-bold";
+            }
+        }
+
+        // Copy to Clipboard
+        function copyToClipboard() {
+            if (!finalOutput.value) return;
+
+            finalOutput.select();
+            try {
+                document.execCommand('copy');
+                showToast();
+            } catch (err) {
+                console.error('Copy failed', err);
+            }
+        }
+
+        function showToast() {
+            toast.textContent = 'クリップボードにコピーしました！';
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2000);
+        }
+
+        // Reset All
+        function resetAll() {
+            nameInput.value = '';
+            shortNameInput.value = '';
+            inputLife.value = '';
+            inputSubject.value = '';
+            inputDomain.value = '';
+            finalOutput.value = '';
+            activeGrade = '低学年';
+            activeSubject = '';
+            activeDomain = '';
+
+            document.getElementById('keyword-life').value = '';
+            document.getElementById('keyword-subject').value = '';
+            document.getElementById('keyword-domain').value = '';
+
+            subjectTemplatesContainer.innerHTML = '<span class="text-slate-400">科目ボタンを押すと定型文例が表示されます</span>';
+            domainTemplatesContainer.innerHTML = '<span class="text-slate-400">領域ボタンを押すと定型文例が表示されます</span>';
+
+            // Reset grade buttons UI
+            document.querySelectorAll('.grade-btn').forEach(b => {
+                if (b.getAttribute('data-grade') === '低学年') {
+                    b.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    b.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+                } else {
+                    b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+                    b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                }
+            });
+
+            document.querySelectorAll('.subj-btn, .domain-btn').forEach(b => {
+                b.classList.remove('bg-blue-600', 'bg-amber-600', 'text-white', 'border-blue-600', 'border-amber-600');
+                b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+            });
+
+            updateCharCount();
+        }
+
+        // Event Listeners setup
+        window.addEventListener('DOMContentLoaded', () => {
+            // Grade Selector Buttons
+            document.querySelectorAll('.grade-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.grade-btn').forEach(b => {
+                        b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+                        b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    });
+                    btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+
+                    activeGrade = btn.getAttribute('data-grade');
+                });
+            });
+
+            // Life Tags
+            document.querySelectorAll('.life-tag').forEach(tag => {
+                tag.addEventListener('click', () => {
+                    const text = tag.getAttribute('data-text');
+                    appendOrReplaceText(inputLife, text);
+                });
+            });
+
+            // Subject Selector Buttons
+            document.querySelectorAll('.subj-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.subj-btn').forEach(b => {
+                        b.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                        b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    });
+                    btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+
+                    activeSubject = btn.getAttribute('data-subject');
+                    renderSubjectTemplates(activeSubject);
+                });
+            });
+
+            // Domain Selector Buttons
+            document.querySelectorAll('.domain-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.domain-btn').forEach(b => {
+                        b.classList.remove('bg-amber-600', 'text-white', 'border-amber-600');
+                        b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    });
+                    btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    btn.classList.add('bg-amber-600', 'text-white', 'border-amber-600');
+
+                    activeDomain = btn.getAttribute('data-domain');
+                    renderDomainTemplates(activeDomain);
+                });
+            });
+
+            // Keyword Generation Buttons
+            document.getElementById('gen-life-btn').addEventListener('click', () => {
+                const kw = document.getElementById('keyword-life').value;
+                generateTextFromKeywords('life', kw, inputLife, 'gen-life-btn');
+            });
+
+            document.getElementById('gen-subject-btn').addEventListener('click', () => {
+                const kw = document.getElementById('keyword-subject').value;
+                const name = getSubjectWithKa(activeSubject);
+                const prefix = name ? `${name}では、` : '';
+                generateTextFromKeywords('subject', kw, inputSubject, 'gen-subject-btn', prefix);
+            });
+
+            document.getElementById('gen-domain-btn').addEventListener('click', () => {
+                const kw = document.getElementById('keyword-domain').value;
+                const name = getSubjectWithKa(activeDomain);
+                const prefix = name ? `${name}では、` : '';
+                generateTextFromKeywords('domain', kw, inputDomain, 'gen-domain-btn', prefix);
+            });
+
+            // Output controls
+            document.getElementById('generate-btn').addEventListener('click', generateFinalText);
+            document.getElementById('shorten-btn').addEventListener('click', shortenText);
+            document.getElementById('expand-btn').addEventListener('click', expandText);
+            document.getElementById('copy-btn').addEventListener('click', copyToClipboard);
+            document.getElementById('reset-btn').addEventListener('click', resetAll);
+
+            // Live character count on manual edit
+            finalOutput.addEventListener('input', updateCharCount);
+        });
+    </script>
+</body>
+</html>
